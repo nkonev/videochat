@@ -1,6 +1,6 @@
 <template>
     <v-container class="ma-0 pa-0 my-list-container" fluid>
-        <div class="my-message-scroller">
+        <div class="my-messages-scroller">
             <h1 v-if="messageDto.is404">404 Not found</h1>
             <MessageItem v-else
                  :id="messageId"
@@ -63,7 +63,8 @@ export default {
 </script>
 
 <style scoped lang="stylus">
-.my-message-scroller {
+// my-message-scroller -> my-messages-scroller to match with public/common/styles/messageBody.styl
+.my-messages-scroller {
     height 100%
     width: 100%
     display flex
