@@ -17,6 +17,7 @@ import (
 	"nkonev.name/chat/kafka"
 	"nkonev.name/chat/listener"
 	"nkonev.name/chat/logger"
+	"nkonev.name/chat/metrics"
 	"nkonev.name/chat/otel"
 	"nkonev.name/chat/producer"
 	"nkonev.name/chat/rabbitmq"
@@ -235,6 +236,7 @@ func runTestFuncGeneralized[testDeps any, depsExtractorFx any, testFuncGotest fu
 			tasks.NewCleanDeletedUserDataService,
 			cqrs.NewKafkaListener,
 			cqrs.NewBatchOptimizer,
+			metrics.NewProm,
 		),
 		fx.Invoke(
 			preInvokeFunc,

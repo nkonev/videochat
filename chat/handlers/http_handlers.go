@@ -18,6 +18,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"go.uber.org/fx"
 )
@@ -36,6 +38,7 @@ func CreateHttpRouter(
 	blogHandler *BlogHandler,
 	technicalHandler *TechnicalHandler,
 	staticHandler *StaticHandler,
+	promreg *prometheus.Registry,
 ) *gin.Engine {
 	// https://gin-gonic.com/en/docs/examples/graceful-restart-or-stop/
 	gin.SetMode(gin.ReleaseMode)
@@ -119,6 +122,8 @@ func CreateHttpRouter(
 	}
 
 	ginRouter.GET("/"+gitJson, staticHandler.StaticGitJson)
+
+	ginRouter.GET("/metrics", gin.WrapH(promhttp.HandlerFor(promreg, promhttp.HandlerOpts{})))
 
 	return ginRouter
 }

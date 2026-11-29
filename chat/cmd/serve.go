@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/nkonev/args-parser"
+	parser "github.com/nkonev/args-parser"
 	"nkonev.name/chat/client"
 	"nkonev.name/chat/config"
 	"nkonev.name/chat/cqrs"
@@ -14,6 +14,7 @@ import (
 	"nkonev.name/chat/kafka"
 	"nkonev.name/chat/listener"
 	"nkonev.name/chat/logger"
+	"nkonev.name/chat/metrics"
 	"nkonev.name/chat/otel"
 	"nkonev.name/chat/producer"
 	"nkonev.name/chat/rabbitmq"
@@ -126,6 +127,7 @@ To run without schedulers:
 			tasks.NewCleanDeletedUserDataService,
 			cqrs.NewKafkaListener,
 			cqrs.NewBatchOptimizer,
+			metrics.NewProm,
 		),
 		fx.Invoke(
 			db.RunMigrations,
