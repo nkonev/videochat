@@ -16,7 +16,7 @@ require (
 	github.com/nkonev/args-parser v0.0.1
 	github.com/nkonev/dcron v1.13.0
 	github.com/nkonev/dcron/plugin/lock/postgres_pgx5 v1.4.0
-	github.com/nkonev/dcron/plugin/statistics/prometheus v1.0.1
+	github.com/nkonev/dcron/plugin/statistics/prometheus v1.0.3
 	github.com/nkonev/dcron/plugin/trace/otel v1.4.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/qdm12/reprint v0.0.0-20200326205758-722754a53494
