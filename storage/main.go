@@ -181,12 +181,12 @@ func configureEcho(
 			)
 
 			if v.Error == nil {
-				tl.Infof("REQUEST")
+				tl.Infof("HTTP request")
 			} else {
 				tl = tl.With(
 					"error", v.Error.Error(),
 				)
-				tl.Errorf("REQUEST")
+				tl.Errorf("HTTP request")
 			}
 			return nil
 		},

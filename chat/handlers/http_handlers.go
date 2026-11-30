@@ -276,9 +276,9 @@ func StructuredLogMiddleware(lgr *logger.LoggerWrapper) gin.HandlerFunc {
 		}
 
 		if c.Writer.Status() >= 500 {
-			lgr.ErrorContext(ctx, "Request", entries...)
+			lgr.ErrorContext(ctx, "HTTP request", entries...)
 		} else {
-			lgr.InfoContext(ctx, "Request", entries...)
+			lgr.InfoContext(ctx, "HTTP request", entries...)
 		}
 	}
 }
