@@ -15,7 +15,7 @@ require (
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/nkonev/args-parser v0.0.1
 	github.com/nkonev/dcron v1.17.0
-	github.com/nkonev/dcron/plugin/lock/postgres_pgx5 v1.4.0
+	github.com/nkonev/dcron/plugin/lock/postgres_pgx5 v1.5.0
 	github.com/nkonev/dcron/plugin/statistics/prometheus v1.2.0
 	github.com/nkonev/dcron/plugin/trace/otel v1.5.0
 	github.com/prometheus/client_golang v1.25.0

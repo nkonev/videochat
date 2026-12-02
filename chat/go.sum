@@ -157,8 +157,8 @@ github.com/nkonev/args-parser v0.0.1 h1:zuAN+fk7/tQPkHCgoaqWBBJ3YrJdehS5HggopXRm
 github.com/nkonev/args-parser v0.0.1/go.mod h1:r0wmR4fPsINhzILGPm7uPMz8GsjWF42xjIzR7TV0g2A=
 github.com/nkonev/dcron v1.17.0 h1:hno5ohi3UucTAiGuzv6hHlqsACczsnulZIuKccAO1tg=
 github.com/nkonev/dcron v1.17.0/go.mod h1:BSctd7iI34ZNc2QsrPldNzbw5FcyVcQs3d2TCboOlKg=
-github.com/nkonev/dcron/plugin/lock/postgres_pgx5 v1.4.0 h1:j4oFh5FuR4EEfo+FooeJyjY75+UFz9aXnvSqI95kIl0=
-github.com/nkonev/dcron/plugin/lock/postgres_pgx5 v1.4.0/go.mod h1:9rLQlRZ1ediwf1MdqZYvUcdAMG1gnxFFNA0wCFYKJ5g=
+github.com/nkonev/dcron/plugin/lock/postgres_pgx5 v1.5.0 h1:vBn/oufXPe5twdjnxgni8hG3ab62dOq1n4D/pNJgZ3c=
+github.com/nkonev/dcron/plugin/lock/postgres_pgx5 v1.5.0/go.mod h1:iqY7KnhxaBokFZATaCq3SFz3X/YWwr56u+vl7PYNEys=
 github.com/nkonev/dcron/plugin/statistics/prometheus v1.2.0 h1:Ku/e81rxHzTi//x+iIvMqeerC0Eq8PC3SWCmNAJRA8g=
 github.com/nkonev/dcron/plugin/statistics/prometheus v1.2.0/go.mod h1:At85chpDsNHt6LX7AnUkShRaeG84e7kf3eciRF25jZc=
 github.com/nkonev/dcron/plugin/trace/otel v1.5.0 h1:U+a0iLMfRGbHDydvXxKwE8PreP9W7HBv9NcVpmPWXZ4=
