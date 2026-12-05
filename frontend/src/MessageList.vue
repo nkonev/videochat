@@ -978,6 +978,7 @@
         }
 
         this.installCancelRequests();
+        this.installScroller()
       },
 
       beforeUnmount() {
