@@ -951,6 +951,7 @@ export default {
     }, 500);
 
     this.installCancelRequests();
+    this.installScroller()
   },
 
   beforeUnmount() {

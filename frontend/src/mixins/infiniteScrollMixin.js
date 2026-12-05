@@ -27,9 +27,9 @@ export default (name) => {
         scrollerProbePrevious: 0,
 
         preservedScroll: 0,
-
-        callbackEnablePromise: null,
+        
         callbackEnabled: false,
+        isInfiniteScrollReloading: false,
       }
     },
     methods: {
@@ -151,7 +151,7 @@ export default (name) => {
             threshold: 0.0,
         };
         const observerCallback0 = async (entries, observer) => {
-          if (!this.callbackEnabled) {
+          if (!this.callbackEnabled || this.isInfiniteScrollReloading) {
             return
           }
           const mappedEntries = entries.map((entry) => {
@@ -182,34 +182,36 @@ export default (name) => {
           }
         };
 
-        const observerCallback = debounce(observerCallback0, 200, {leading:false, trailing:true});
-
-        this.observer = new IntersectionObserver(observerCallback, options);
+        this.observer = new IntersectionObserver(observerCallback0, options);
         this.observer.observe(document.querySelector(this.scrollerSelector() + " " + this.bottomElementSelector()));
         this.observer.observe(document.querySelector(this.scrollerSelector() + " " + this.topElementSelector()));
-
-        // to fix parasite (stale) events
-        this.callbackEnablePromise = setTimeout(()=>{
-            this.callbackEnabled = true;
-        }, 1000);
       },
       async destroyScroller() {
-          if (this.callbackEnablePromise) {
-              clearTimeout(this.callbackEnablePromise);
-              this.callbackEnablePromise = null;
-          }
-          this.callbackEnabled = false;
           return this.$nextTick(()=>{
               this.observer?.disconnect();
               this.observer = null;
               this.scrollerDiv = null;
           })
       },
+      updateCallbackEnabled() {
+          if (document.visibilityState === "hidden") {
+            this.callbackEnabled = false;
+          } else if (document.visibilityState === "visible") {
+            this.callbackEnabled = true;
+          }
+      },
+      onVisibilityChange() {
+          this.updateCallbackEnabled()
+      },
       async installScroller() {
-        return this.$nextTick(()=>{
-            this.initScroller();
-            console.log("Scroller", name, "has been installed");
-        })
+        document.addEventListener("visibilitychange", this.onVisibilityChange);
+
+        this.updateCallbackEnabled();
+
+        await this.$nextTick();
+        
+        this.initScroller();
+        console.log("Scroller", name, "has been installed");
         // tests in Firefox
         // a) refresh page 30 times
         // b) refresh page 30 times when the hash is present (#message-523)
@@ -219,14 +221,19 @@ export default (name) => {
         await this.destroyScroller();
         this.reset();
         console.log("Scroller", name, "has been uninstalled");
+
+        document.removeEventListener("visibilitychange", this.onVisibilityChange);
+        this.isInfiniteScrollReloading = false;
       },
       async reloadItems() {
-        await this.uninstallScroller();
-        await this.$nextTick();
-        await this.initialLoad();
-        await this.$nextTick(async () => {
-          await this.installScroller();
-        });
+        try {
+            this.isInfiniteScrollReloading = true;
+            await this.reset();
+            await this.$nextTick();
+            await this.initialLoad();
+        } finally {
+            this.isInfiniteScrollReloading = false;
+        }
       },
     }
   }
