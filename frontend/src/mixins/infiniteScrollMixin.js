@@ -29,6 +29,7 @@ export default (name) => {
         preservedScroll: 0,
         
         callbackEnabled: false,
+        isInfiniteScrollReloading: false,
       }
     },
     methods: {
@@ -150,7 +151,7 @@ export default (name) => {
             threshold: 0.0,
         };
         const observerCallback0 = async (entries, observer) => {
-          if (!this.callbackEnabled) {
+          if (!this.callbackEnabled || this.isInfiniteScrollReloading) {
             return
           }
           const mappedEntries = entries.map((entry) => {
@@ -222,11 +223,17 @@ export default (name) => {
         console.log("Scroller", name, "has been uninstalled");
 
         document.removeEventListener("visibilitychange", this.onVisibilityChange);
+        this.isInfiniteScrollReloading = false;
       },
       async reloadItems() {
-        await this.resetInfiniteScrollVars();
-        await this.$nextTick();
-        await this.initialLoad();
+        try {
+            this.isInfiniteScrollReloading = true;
+            await this.reset();
+            await this.$nextTick();
+            await this.initialLoad();
+        } finally {
+            this.isInfiniteScrollReloading = false;
+        }
       },
     }
   }
