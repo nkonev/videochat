@@ -432,6 +432,17 @@
 
         async onScrollDownButton() {
           await this.clearRouteHash();
+
+          let lastMessageId;
+          if (this.items.length != 0) {
+            lastMessageId = this.items[0].id
+          }
+
+          if (lastMessageId && lastMessageId == this.chatStore.chatDto?.lastMessageId) {
+            await this.scrollTo(messageIdHashPrefix + lastMessageId);
+            return
+          }
+
           await this.reloadItems();
         },
 
