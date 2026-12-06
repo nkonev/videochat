@@ -440,7 +440,7 @@
 
           // console.log("checking stored message id", lastMessageId, this.chatStore.chatDto?.lastMessageId)
           if (lastMessageId && lastMessageId == this.chatStore.chatDto?.lastMessageId) {
-            await this.scrollTo(messageIdHashPrefix + lastMessageId);
+            await this.scrollTo(messageIdHashPrefix + lastMessageId, true);
             return
           }
 

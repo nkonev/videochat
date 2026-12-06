@@ -67,10 +67,10 @@ export default () => {
                 this.loadedFromStoreHash = null;
                 this.hasHashFromRoute = false;
             },
-            async scrollTo(newValue) {
+            async scrollTo(newValue, end) {
                 return await this.$nextTick(()=>{
                     const el = document.querySelector(newValue);
-                    el?.scrollIntoView({behavior: 'instant', block: "start"});
+                    el?.scrollIntoView({behavior: 'instant', block: end ? "end" : "start"});
                     return el
                 })
             },
