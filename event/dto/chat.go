@@ -41,6 +41,7 @@ type BaseChatDto struct {
 	AdditionalData                      *AdditionalData `json:"additionalData"`
 	RegularParticipantCanAddParticipant bool            `json:"regularParticipantCanAddParticipant"`
 	CanAddParticipant                   bool            `json:"canAddParticipant"`
+	LastMessageId                       *int64          `json:"lastMessageId"`
 }
 
 type ChatDeletedDto struct {

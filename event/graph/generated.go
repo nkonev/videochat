@@ -86,6 +86,7 @@ type ComplexityRoot struct {
 		ConsiderMessagesAsUnread            func(childComplexity int) int
 		ID                                  func(childComplexity int) int
 		IsResultFromSearch                  func(childComplexity int) int
+		LastMessageID                       func(childComplexity int) int
 		LastMessagePreview                  func(childComplexity int) int
 		LastSeenDateTime                    func(childComplexity int) int
 		LastUpdateDateTime                  func(childComplexity int) int
@@ -670,6 +671,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ChatDto.IsResultFromSearch(childComplexity), true
+	case "ChatDto.lastMessageId":
+		if e.ComplexityRoot.ChatDto.LastMessageID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ChatDto.LastMessageID(childComplexity), true
 	case "ChatDto.lastMessagePreview":
 		if e.ComplexityRoot.ChatDto.LastMessagePreview == nil {
 			break
@@ -2283,6 +2290,8 @@ func (ec *executionContext) childFields_ChatDto(ctx context.Context, field graph
 		return ec.fieldContext_ChatDto_regularParticipantCanAddParticipant(ctx, field)
 	case "canAddParticipant":
 		return ec.fieldContext_ChatDto_canAddParticipant(ctx, field)
+	case "lastMessageId":
+		return ec.fieldContext_ChatDto_lastMessageId(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ChatDto", field.Name)
 }
@@ -4283,6 +4292,29 @@ func (ec *executionContext) _ChatDto_canAddParticipant(ctx context.Context, fiel
 }
 func (ec *executionContext) fieldContext_ChatDto_canAddParticipant(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("ChatDto", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _ChatDto_lastMessageId(ctx context.Context, field graphql.CollectedField, obj *model.ChatDto) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ChatDto_lastMessageId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastMessageID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int64) graphql.Marshaler {
+			return ec.marshalOInt642ᚖint64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ChatDto_lastMessageId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ChatDto", field, false, false, errors.New("field of type Int64 does not have child fields"))
 }
 
 func (ec *executionContext) _ChatEvent_eventType(ctx context.Context, field graphql.CollectedField, obj *model.ChatEvent) (ret graphql.Marshaler) {
@@ -11017,6 +11049,11 @@ func (ec *executionContext) _ChatDto(ctx context.Context, sel ast.SelectionSet, 
 		case "canAddParticipant":
 			out.Values[i] = ec._ChatDto_canAddParticipant(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastMessageId":
+			out.Values[i] = ec._ChatDto_lastMessageId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:

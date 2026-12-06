@@ -114,6 +114,7 @@ type ChatDto {
     additionalData: AdditionalData
     regularParticipantCanAddParticipant: Boolean!
     canAddParticipant: Boolean!
+    lastMessageId: Int64
 }
 
 type ChatDeletedDto {

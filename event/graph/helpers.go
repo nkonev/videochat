@@ -326,6 +326,7 @@ func convertToGlobalEvent(e *dto.GlobalUserEvent) *model.GlobalEvent {
 			ConsiderMessagesAsUnread:            chatEvent.ConsiderMessagesAsUnread,
 			RegularParticipantCanAddParticipant: chatEvent.RegularParticipantCanAddParticipant,
 			CanAddParticipant:                   chatEvent.CanAddParticipant,
+			LastMessageID:                       chatEvent.LastMessageId,
 		}
 
 		if chatEvent.AdditionalData != nil {

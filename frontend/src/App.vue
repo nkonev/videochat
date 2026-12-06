@@ -528,6 +528,7 @@ export default {
                         considerMessagesAsUnread
                         regularParticipantCanAddParticipant
                         canAddParticipant
+                        lastMessageId
                       }
                       chatDeletedEvent {
                         id
