@@ -9,9 +9,9 @@ require (
 	github.com/labstack/echo/v4 v4.12.0
 	github.com/livekit/protocol v1.49.0
 	github.com/livekit/server-sdk-go/v2 v2.18.1
-	github.com/nkonev/dcron v1.11.0
-	github.com/nkonev/dcron/plugin/lock/redis v1.3.0
-	github.com/nkonev/dcron/plugin/trace/otel v1.2.3
+	github.com/nkonev/dcron v1.18.0
+	github.com/nkonev/dcron/plugin/lock/redis v1.5.0
+	github.com/nkonev/dcron/plugin/trace/otel v1.6.0
 	github.com/oliveagle/jsonpath v0.0.0-20180606110733-2e52cf6e6852
 	github.com/pkg/errors v0.9.1
 	github.com/redis/go-redis/v9 v9.20.0
@@ -65,7 +65,7 @@ require (
 	github.com/jackc/pgio v1.0.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgproto3/v2 v2.2.0 // indirect
-	github.com/jackc/pgservicefile v0.0.0-20200714003250-2b9c44734f2b // indirect
+	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/pgtype v1.10.0 // indirect
 	github.com/jxskiss/base62 v1.1.0 // indirect
 	github.com/klauspost/compress v1.18.6 // indirect
