@@ -38,7 +38,7 @@ func (m *CommonProjection) refreshBlog(ctx context.Context, co db.CommonOperatio
 		cc.id as chat_id,
 		m.id as message_id,
 		coalesce(cc.avatar_big, cc.avatar) as chat_avatar,
-		m.content as message_text,
+		coalesce(nullif(m.content, ''), m.embed ->> 'embedMessageContent') as message_text,
 		coalesce(b.blog_about, false) as blog_about
 	from chat_common cc
 	left join blog_message m on cc.id = m.chat_id
@@ -84,8 +84,8 @@ func (m *CommonProjection) refreshBlog(ctx context.Context, co db.CommonOperatio
 						,m.owner_id
 						,m.id as message_id
 						,c.title
-						,m.content as post
-						,left(strip_tags(m.content), $2) as post_preview
+						,coalesce(nullif(m.content, ''), m.embed ->> 'embedMessageContent') as post
+						,left( strip_tags( coalesce(nullif(m.content, ''), m.embed ->> 'embedMessageContent') ), $2) as post_preview
 						,m.file_item_uuid
 						,cast ($3 as timestamp) as create_date_time
 						,cast ($4 as text) as image_url

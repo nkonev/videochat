@@ -4064,6 +4064,75 @@ func TestBlog(t *testing.T) {
 		})
 }
 
+func TestBlogEmbed(t *testing.T) {
+	const user1 int64 = 1
+	const user1Login = "admin1"
+
+	mockUser1 := dto.User{
+		Id:               user1,
+		Login:            user1Login,
+		Avatar:           nil,
+		ShortInfo:        nil,
+		LoginColor:       nil,
+		LastSeenDateTime: nil,
+		AdditionalData:   nil,
+	}
+
+	resetInfraAndStartAppTest(t,
+		func(
+			aaaRestClient client.AaaRestClient,
+		) {
+			mockAaaClient := aaaRestClient.(*client.MockAaaRestClient)
+			mockAaaClient.EXPECT().GetUsers(mock.Anything, mock.Anything).Return([]*dto.User{&mockUser1}, nil)
+		},
+		func(deps *commonTestDeps) {
+			const chat1Name = "new chat 1"
+			const chat2Name = "blog ch 2"
+
+			ctx := context.Background()
+
+			chat1Id, err := deps.testRestClient.CreateChat(ctx, user1, chat1Name, client.NewChatOptionResend(true))
+			require.NoError(t, err, "error in creating chat")
+			assert.True(t, chat1Id > 0)
+			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+
+			const message1Text = "new message 1"
+			message1Id, err := deps.testRestClient.CreateMessage(ctx, user1, chat1Id, message1Text)
+			require.NoError(t, err, "error in creating message")
+			// await before chat editing
+			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+
+			chat2Id, err := deps.testRestClient.CreateChat(ctx, user1, chat2Name, client.NewChatOptionBlog(true))
+			require.NoError(t, err)
+			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+
+			message2Id, err := deps.testRestClient.CreateMessage(ctx, user1, chat2Id, dto.NoMessageContent, client.NewMessageCreateOptionResend(chat1Id, message1Id))
+			require.NoError(t, err, "error in creating message")
+
+			require.NoError(t, err)
+			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+
+			blogsW, err := deps.testRestClient.SearchBlogs(ctx)
+			require.NoError(t, err, "error in searching blog posts")
+			blogs := blogsW.Items
+			assert.Equal(t, 1, len(blogs))
+			assert.Equal(t, chat2Id, blogs[0].Id)
+			assert.Equal(t, chat2Name, blogs[0].Title)
+			assert.Equal(t, message1Text, *blogs[0].Preview)
+
+			resp, err := deps.testRestClient.GetBlog(ctx, chat2Id)
+			require.NoError(t, err, "error in get blog")
+			assert.Equal(t, chat2Id, resp.Post.ChatId)
+			assert.Equal(t, message2Id, *resp.Post.MessageId)
+			assert.Equal(t, message1Text, *resp.Post.Text)
+			assert.Equal(t, message1Text, *resp.Post.Preview)
+		})
+}
+
 func TestChatPaginate(t *testing.T) {
 	const user1 int64 = 1
 	const user1Login = "user1"

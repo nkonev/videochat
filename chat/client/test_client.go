@@ -519,6 +519,10 @@ func (rc *TestRestClient) MakeMessageBlogPost(ctx context.Context, behalfUserId 
 	return rc.queryNoResponse[any](ctx, behalfUserId, http.MethodPut, "/api/chat/"+utils.ToString(chatId)+"/message/"+utils.ToString(messageId)+"/blog-post", "message.MakeBlogPost", nil, nil)
 }
 
+func (rc *TestRestClient) GetBlog(ctx context.Context, blogId int64) (dto.WrappedBlogPostResponse, error) {
+	return rc.query[any, dto.WrappedBlogPostResponse](ctx, dto.NonExistentUser, http.MethodGet, "/api/blog/"+utils.ToString(blogId), "blog.Get", nil, nil)
+}
+
 func (rc *TestRestClient) SearchBlogComments(ctx context.Context, blogId int64) (dto.CommentsWrapper, error) {
 	return rc.query[any, dto.CommentsWrapper](ctx, dto.NonExistentUser, http.MethodGet, "/api/blog/"+utils.ToString(blogId)+"/comment", "blog.SearchComments", nil, nil)
 }
