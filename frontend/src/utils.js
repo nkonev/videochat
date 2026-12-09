@@ -615,3 +615,7 @@ export const isMicrophoneEnabled = () => {
       }
   });
 };
+
+export function timeoutFn(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}

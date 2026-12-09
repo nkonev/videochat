@@ -96,6 +96,7 @@
       reply_message,
       setAnswerPreviewFields,
       shouldMessageBeCollapsed,
+      timeoutFn,
     } from "@/utils";
     import debounce from "lodash/debounce";
     import {mapStores} from "pinia";
@@ -375,13 +376,17 @@
         async scrollDown(inOtherThread) {
           removeTopMessagePosition(this.chatId);
           if (inOtherThread) {
-            setTimeout(()=>{
-              this.scrollerDiv.scrollTop = 0;
-            }, 1)
+            await timeoutFn(1);
+            this.scrollerDiv.scrollTop = 0;
+            await this.$nextTick();
+            this.aDirection = this.initialDirection();
+            await this.$nextTick();
           } else {
-            return await this.$nextTick(() => {
-              this.scrollerDiv.scrollTop = 0;
-            });
+            await this.$nextTick();
+            this.scrollerDiv.scrollTop = 0;
+            await this.$nextTick();
+            this.aDirection = this.initialDirection();
+            await this.$nextTick();
           }
         },
         scrollerSelector() {
@@ -440,7 +445,7 @@
 
           // console.log("checking stored message id", lastMessageId, this.chatStore.chatDto?.lastMessageId)
           if (lastMessageId && lastMessageId == this.chatStore.chatDto?.lastMessageId) {
-            await this.scrollTo(messageIdHashPrefix + lastMessageId, true);
+            await this.scrollDown();
             return
           }
 
