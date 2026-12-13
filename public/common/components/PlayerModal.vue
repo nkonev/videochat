@@ -138,8 +138,8 @@ export default {
         },
         unsetPreload() {
           const linkElements = document.getElementsByClassName(this.makePreloadableClass());
-          for (let i = 0; i < linkElements.length; ++i) {
-            linkElements[i].remove();
+          while (linkElements.length > 0) {
+            linkElements[0].remove();
           }
         },
         preloadResource(url, asType, crossOrigin = null) {
