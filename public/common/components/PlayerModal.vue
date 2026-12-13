@@ -252,6 +252,10 @@ export default {
             }
         },
         async arrowLeft() {
+          if (this.loading) {
+            return
+          }
+
           if (this.canShowLeftArrow) {
             this.currentItemIdx--;
             await this.loadOnBound();
@@ -259,6 +263,10 @@ export default {
           }
         },
         async arrowRight() {
+          if (this.loading) {
+            return
+          }
+
           if (this.canShowRightArrow) {
             this.currentItemIdx++;
             await this.loadOnBound();

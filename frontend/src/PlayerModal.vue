@@ -29,6 +29,8 @@ import bus, {
     PLAYER_MODAL,
 } from "./bus/bus";
 import axios from "axios";
+import {useChatStore} from "@/store/chatStore";
+import { mapStores } from 'pinia'
 
 const defaultReverse = false
 const PAGE_SIZE = 20
@@ -53,6 +55,7 @@ export default {
         }
     },
     computed: {
+        ...mapStores(useChatStore),
         chatId() {
             return this.$route.params.id
         },
@@ -99,15 +102,20 @@ export default {
         },
         async fetchBothDirectionItems(startFrom, reverse) {
           this.loading = true;
-          let nextItems = await this.fetchItems(startFrom, reverse, false);
-          let prevItems = await this.fetchItems(startFrom, !reverse, true);
-          let items;
-          if (!reverse) {
-            items = prevItems.reverse().concat(nextItems);
-          } else {
-            items = nextItems.reverse().concat(prevItems);
-          }
-          this.loading = false;
+          this.chatStore.incrementProgressCount();
+          try {
+              let nextItems = await this.fetchItems(startFrom, reverse, false);
+              let prevItems = await this.fetchItems(startFrom, !reverse, true);
+              let items;
+              if (!reverse) {
+                items = prevItems.reverse().concat(nextItems);
+              } else {
+                items = nextItems.reverse().concat(prevItems);
+              }
+            } finally {
+              this.loading = false;
+              this.chatStore.decrementProgressCount();
+            }
           console.info("items", items, "noElementsAtLeft", this.noElementsAtLeft, "noElementsAtRight", this.noElementsAtRight)
           
           this.setPreload(this.makePreloadable(items));
@@ -262,6 +270,10 @@ export default {
             }
         },
         async arrowLeft() {
+            if (this.loading) {
+              return
+            }
+
             if (this.canShowLeftArrow) {
                 this.currentItemIdx--;
                 await this.loadOnBound();
@@ -269,6 +281,10 @@ export default {
             }
         },
         async arrowRight() {
+            if (this.loading) {
+              return
+            }
+
             if (this.canShowRightArrow) {
                 this.currentItemIdx++;
                 await this.loadOnBound();
