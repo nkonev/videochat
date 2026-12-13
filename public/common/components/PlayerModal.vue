@@ -104,8 +104,58 @@ export default {
           }
           this.loading = false;
           console.info("items", items, "noElementsAtLeft", this.noElementsAtLeft, "noElementsAtRight", this.noElementsAtRight)
+
+          this.setPreload(this.makePreloadable(items));
+
           return items;
         },
+        makePreloadable(items) {
+          const toPreload = [];
+          for (const item of items) {
+            if (!item.this) {
+              toPreload.push(item);
+            }
+          }
+
+          return toPreload
+        },
+        makePreloadableClass() {
+          return "preload-player-modal"
+        },
+        setPreload(items) {
+          this.unsetPreload();
+
+          for (let item of items) {
+            let type;
+            if (item.canShowAsImage) {
+              type = 'image'
+            }
+
+            if (type) {
+              this.preloadResource(item.url, type)
+            }
+          }
+        },
+        unsetPreload() {
+          const linkElements = document.getElementsByClassName(this.makePreloadableClass());
+          for (let i = 0; i < linkElements.length; ++i) {
+            linkElements[i].remove();
+          }
+        },
+        preloadResource(url, asType, crossOrigin = null) {
+          const link = document.createElement('link');
+          link.rel = 'preload';
+          link.href = url;
+          link.className = this.makePreloadableClass();
+          link.as = asType; // e.g., 'image', 'script', 'style', 'font', 'fetch'
+          
+          if (crossOrigin) {
+            link.crossOrigin = crossOrigin; // Required for fonts and CORS requests
+          }
+
+          document.head.appendChild(link);
+        },
+
         setItems(items, next) {
           this.itemsList = items;
           let shouldLoop = true;
@@ -154,6 +204,10 @@ export default {
             this.$data.fileItemUuid = null;
             this.$data.createDateTime = null;
             this.$data.filename = null;
+
+            this.$nextTick(()=>{
+              this.unsetPreload();
+            })
         },
         fetchCurrentItemStatus(url) {
           return axios.post(`/api/storage/public/view/status`, {
