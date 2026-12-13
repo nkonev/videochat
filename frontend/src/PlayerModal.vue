@@ -112,15 +112,16 @@ export default {
               } else {
                 items = nextItems.reverse().concat(prevItems);
               }
+
+              console.info("items", items, "noElementsAtLeft", this.noElementsAtLeft, "noElementsAtRight", this.noElementsAtRight)
+          
+              this.setPreload(this.makePreloadable(items));
+
+              return items;
             } finally {
               this.loading = false;
               this.chatStore.decrementProgressCount();
             }
-          console.info("items", items, "noElementsAtLeft", this.noElementsAtLeft, "noElementsAtRight", this.noElementsAtRight)
-          
-          this.setPreload(this.makePreloadable(items));
-
-          return items;
         },
         makePreloadable(items) {
           const toPreload = [];
