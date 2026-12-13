@@ -153,6 +153,7 @@ export default {
           link.href = url;
           link.className = this.makePreloadableClass();
           link.as = asType; // e.g., 'image', 'script', 'style', 'font', 'fetch'
+          link.fetchPriority = "low";
           
           if (crossOrigin) {
             link.crossOrigin = crossOrigin; // Required for fonts and CORS requests
