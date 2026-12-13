@@ -272,6 +272,14 @@ export default {
         searchString (searchString) {
             this.doSearch();
         },
+        '$route.params.id' : {
+            handler: function (newValue, oldValue) {
+                if (this.dataLoaded) {
+                    console.info("resetting due to path id change");
+                    this.reset();
+                }
+            }
+        },
     },
     created() {
         this.doSearch = debounce(this.doSearch, 700);
