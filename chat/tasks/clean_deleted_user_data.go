@@ -39,7 +39,7 @@ func CleanDeletedUserDataScheduler(
 	},
 		otelTrace.WithTracing(service.tracer, "scheduler.cleanDeletedUsersData"),
 		postgresLock.WithKeys(utils.PostgresLockIdKeyChat, utils.PostgresLockIdKeyCleanDeletedUserData),
-		dcron.WithOverlappingBehaviour(dcron.OverlappingBehaviourKeepOldRunningSkipNew),
+		dcron.WithOverlappingBehaviour(dcron.OverlappingBehaviourDoNothing),
 	)
 
 	return &CleanDeletedUserDataTask{job}

@@ -37,7 +37,7 @@ func CleanAbandonedChatsScheduler(
 	},
 		otelTrace.WithTracing(service.tracer, "scheduler.cleanAbandonedChats"),
 		postgresLock.WithKeys(utils.PostgresLockIdKeyChat, utils.PostgresLockIdKeyCleanAbandonedChats),
-		dcron.WithOverlappingBehaviour(dcron.OverlappingBehaviourKeepOldRunningSkipNew),
+		dcron.WithOverlappingBehaviour(dcron.OverlappingBehaviourDoNothing),
 	)
 
 	return &CleanAbandonedChatsTask{job}

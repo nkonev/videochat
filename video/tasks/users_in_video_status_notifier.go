@@ -66,7 +66,7 @@ func UsersInVideoStatusNotifierScheduler(
 	},
 		otelTrace.WithTracing(service.tracer, "scheduler.UsersInVideoStatusNotifier"),
 		redisLock.WithLockTTL(viper.GetDuration("schedulers."+key+".expiration")),
-		dcron.WithOverlappingBehaviour(dcron.OverlappingBehaviourKeepOldRunningSkipNew),
+		dcron.WithOverlappingBehaviour(dcron.OverlappingBehaviourDoNothing),
 	)
 
 	return &UsersInVideoStatusNotifierTask{job}
