@@ -3933,37 +3933,37 @@ func TestPublishEmbedMessage(t *testing.T) {
 			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 
-			chat2Id, err := deps.testRestClient.CreateChat(ctx, user1, chat2Name)
+			chat2RecepientId, err := deps.testRestClient.CreateChat(ctx, user1, chat2Name)
 			require.NoError(t, err)
 			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 
-			message2Id, err := deps.testRestClient.CreateMessage(ctx, user1, chat2Id, dto.NoMessageContent, client.NewMessageCreateOptionResend(chat1DonorId, message1Id))
+			messageResent2Id, err := deps.testRestClient.CreateMessage(ctx, user1, chat2RecepientId, dto.NoMessageContent, client.NewMessageCreateOptionResend(chat1DonorId, message1Id))
 			require.NoError(t, err, "error in creating message")
 
 			require.NoError(t, err)
 			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 
-			err = deps.testRestClient.PublishMessage(ctx, user1, chat2Id, message2Id, true)
+			err = deps.testRestClient.PublishMessage(ctx, user1, chat2RecepientId, messageResent2Id, true)
 			require.NoError(t, err, "error in publishing message")
 			require.NoError(t, deps.testOutputEventsAccumulator.AwaitForBufferContainsSpecifiedEvents(deps.cfg.RabbitMQ.MaxWaitForEvents, false, []func(e any) bool{
 				func(ee any) bool {
 					e, ok := ee.(*dto.ChatEvent)
 					return ok && e.EventType == dto.EventTypePublishedMessageAdd &&
 						e.UserId == user1 &&
-						e.ChatId == chat2Id &&
-						e.PublishedMessageNotification.Message.Id == message2Id &&
-						e.PublishedMessageNotification.Message.ChatId == chat2Id &&
+						e.ChatId == chat2RecepientId &&
+						e.PublishedMessageNotification.Message.Id == messageResent2Id &&
+						e.PublishedMessageNotification.Message.ChatId == chat2RecepientId &&
 						e.PublishedMessageNotification.Message.Text == dto.NoMessageContent
 				},
 			}))
 			deps.testOutputEventsAccumulator.Clean()
 
-			published, err := deps.testRestClient.GetPublishedMessageForPublic(ctx, chat2Id, message2Id)
+			published, err := deps.testRestClient.GetPublishedMessageForPublic(ctx, chat2RecepientId, messageResent2Id)
 			require.NoError(t, err, "error in get published message")
 			require.NotNil(t, published)
-			assert.Equal(t, message2Id, published.Id)
+			assert.Equal(t, messageResent2Id, published.Id)
 			assert.Equal(t, dto.NoMessageContent, published.Content)
 			doc, err := goquery.NewDocumentFromReader(strings.NewReader(published.EmbedMessage.Text))
 			require.NoError(t, err, "error in parsing blog comment html")
@@ -3986,12 +3986,12 @@ func TestPublishEmbedMessage(t *testing.T) {
 				}
 			})
 
-			expectedOriginalEncoded := "/api/storage/public/download?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.png`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d", chat2Id, message2Id)
-			expectedPreviewEncoded := "/api/storage/public/download/embed/preview?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.jpg`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d&time=%d", chat2Id, message2Id, timest)
+			expectedOriginalEncoded := "/api/storage/public/download?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.png`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d", chat2RecepientId, messageResent2Id)
+			expectedPreviewEncoded := "/api/storage/public/download/embed/preview?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.jpg`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d&time=%d", chat2RecepientId, messageResent2Id, timest)
 			require.Equal(t, expectedOriginalEncoded, imgOriginalOuter)
 			require.Equal(t, expectedPreviewEncoded, imgPreviewOuter)
 
-			ok, err := deps.testRestClient.CheckAccessExtended(ctx, nil, chat1DonorId, chat2Id, message2Id, fileItemUUid)
+			ok, err := deps.testRestClient.CheckAccessExtended(ctx, nil, chat1DonorId, chat2RecepientId, messageResent2Id, fileItemUUid)
 			assert.NoError(t, err, "error in CheckAccessExtended")
 			require.True(t, ok)
 		})
@@ -5053,14 +5053,14 @@ func TestAccess(t *testing.T) {
 
 			ctx := context.Background()
 
-			blogChat1Id, err := deps.testRestClient.CreateChat(ctx, user1, chat1Name, client.NewChatOptionBlog(true))
+			blogChat1RecepientId, err := deps.testRestClient.CreateChat(ctx, user1, chat1Name, client.NewChatOptionBlog(true))
 			require.NoError(t, err, "error in creating chat")
-			assert.True(t, blogChat1Id > 0)
+			assert.True(t, blogChat1RecepientId > 0)
 			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 
 			const message1Text = "new blog head message 1"
-			_, err = deps.testRestClient.CreateMessage(ctx, user1, blogChat1Id, message1Text)
+			_, err = deps.testRestClient.CreateMessage(ctx, user1, blogChat1RecepientId, message1Text)
 			require.NoError(t, err, "error in creating message")
 			// await before chat editing
 			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
@@ -5089,7 +5089,7 @@ func TestAccess(t *testing.T) {
 			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 
-			commentMessageResentId2, err := deps.testRestClient.CreateMessage(ctx, user1, blogChat1Id, "", client.NewMessageCreateOptionResend(chat2DonorId, messageId2Donor))
+			commentMessageResentId2, err := deps.testRestClient.CreateMessage(ctx, user1, blogChat1RecepientId, "", client.NewMessageCreateOptionResend(chat2DonorId, messageId2Donor))
 			require.NoError(t, err, "error in resending message")
 			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
@@ -5099,10 +5099,10 @@ func TestAccess(t *testing.T) {
 			require.NoError(t, err, "error in searching blog posts")
 			blogs := blogsW.Items
 			assert.Equal(t, 1, len(blogs))
-			assert.Equal(t, blogChat1Id, blogs[0].Id)
+			assert.Equal(t, blogChat1RecepientId, blogs[0].Id)
 			assert.Equal(t, chat1Name, blogs[0].Title)
 
-			commentsW, err := deps.testRestClient.SearchBlogComments(ctx, blogChat1Id)
+			commentsW, err := deps.testRestClient.SearchBlogComments(ctx, blogChat1RecepientId)
 			require.NoError(t, err, "error in searching blog comments")
 			comments := commentsW.Items
 			assert.Equal(t, 1, len(comments))
@@ -5129,12 +5129,12 @@ func TestAccess(t *testing.T) {
 				}
 			})
 
-			expectedOriginalEncoded := "/api/storage/public/download?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.png`, chat2DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d", blogChat1Id, commentMessageResentId2)
-			expectedPreviewEncoded := "/api/storage/public/download/embed/preview?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.jpg`, chat2DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d&time=%d", blogChat1Id, commentMessageResentId2, timest)
+			expectedOriginalEncoded := "/api/storage/public/download?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.png`, chat2DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d", blogChat1RecepientId, commentMessageResentId2)
+			expectedPreviewEncoded := "/api/storage/public/download/embed/preview?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.jpg`, chat2DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d&time=%d", blogChat1RecepientId, commentMessageResentId2, timest)
 			require.Equal(t, expectedOriginalEncoded, imgOriginalOuter)
 			require.Equal(t, expectedPreviewEncoded, imgPreviewOuter)
 
-			ok, err := deps.testRestClient.CheckAccessExtended(ctx, nil, blogChat1Id, blogChat1Id, commentMessageResentId2, fileItemUUid)
+			ok, err := deps.testRestClient.CheckAccessExtended(ctx, nil, chat2DonorId, blogChat1RecepientId, commentMessageResentId2, fileItemUUid)
 			assert.NoError(t, err, "error in CheckAccessExtended")
 			require.True(t, ok)
 		})
