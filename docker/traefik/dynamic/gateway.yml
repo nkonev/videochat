@@ -203,12 +203,6 @@ http:
       middlewares:
         - "auth-middleware"
         - "retry-middleware"
-    rustfs-ui-methods-router:
-      rule: "( PathPrefix(`/`) && HeaderRegexp(`x-amz-date`, `.*`) ) || ( PathPrefix(`/files`) || PathPrefix(`/files-preview`) || PathPrefix(`/chat-avatar`) || PathPrefix(`/user-avatar`) )"
-      service: rustfs-ui-service
-      middlewares:
-        - "auth-middleware"
-        - "retry-middleware"
     rabbitmq-ui-router:
       rule: "PathPrefix(`/rabbitmq`)"
       service: rabbitmq-ui-service

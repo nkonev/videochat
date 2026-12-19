@@ -157,7 +157,7 @@ services:
         max-file: "1"
 
   rustfs:
-    image: rustfs/rustfs:1.0.5
+    image: rustfs/rustfs:1.1.0
     hostname: rustfs
     restart: unless-stopped
     ports:
@@ -188,6 +188,7 @@ services:
       # - RUSTFS_NOTIFY_AMQP_NO_WAIT_PRIMARY=off
       # - RUSTFS_NOTIFY_AMQP_AUTO_DELETED_PRIMARY=off
       # - RUSTFS_NOTIFY_AMQP_DELIVERY_MODE_PRIMARY=2
+      - RUSTFS_CONSOLE_PREFIX=/rustfs/console
     volumes:
       - rustfs_data:/data:z
       - ./docker/rustfs/client/config.toml:/home/rustfs/.config/rc/config.toml:z
