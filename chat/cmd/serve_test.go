@@ -3986,12 +3986,12 @@ func TestPublishEmbedMessage(t *testing.T) {
 				}
 			})
 
-			expectedOriginalEncoded := "/api/storage/public/download?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.png`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d", chat2Id, message1Id)
-			expectedPreviewEncoded := "/api/storage/public/download/embed/preview?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.jpg`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d&time=%d", chat2Id, message1Id, timest)
+			expectedOriginalEncoded := "/api/storage/public/download?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.png`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d", chat2Id, message2Id)
+			expectedPreviewEncoded := "/api/storage/public/download/embed/preview?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.jpg`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d&time=%d", chat2Id, message2Id, timest)
 			require.Equal(t, expectedOriginalEncoded, imgOriginalOuter)
 			require.Equal(t, expectedPreviewEncoded, imgPreviewOuter)
 
-			ok, err := deps.testRestClient.CheckAccessExtended(ctx, nil, chat2Id, chat2Id, message1Id, fileItemUUid)
+			ok, err := deps.testRestClient.CheckAccessExtended(ctx, nil, chat1DonorId, chat2Id, message2Id, fileItemUUid)
 			assert.NoError(t, err, "error in CheckAccessExtended")
 			require.True(t, ok)
 		})
