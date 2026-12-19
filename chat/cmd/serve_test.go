@@ -3883,6 +3883,120 @@ func TestPublishMessage(t *testing.T) {
 		})
 }
 
+func TestPublishEmbedMessage(t *testing.T) {
+	const user1 int64 = 1
+	const user1Login = "admin1"
+
+	mockUser1 := dto.User{
+		Id:               user1,
+		Login:            user1Login,
+		Avatar:           nil,
+		ShortInfo:        nil,
+		LoginColor:       nil,
+		LastSeenDateTime: nil,
+		AdditionalData:   nil,
+	}
+
+	resetInfraAndStartAppTest(t,
+		func(
+			aaaRestClient client.AaaRestClient,
+		) {
+			mockAaaClient := aaaRestClient.(*client.MockAaaRestClient)
+			mockAaaClient.EXPECT().GetUsers(mock.Anything, mock.Anything).Return([]*dto.User{&mockUser1}, nil)
+		},
+		func(deps *commonTestDeps) {
+			const chat1Name = "new chat 1"
+			const chat2Name = "second ch 2"
+
+			ctx := context.Background()
+
+			chat1DonorId, err := deps.testRestClient.CreateChat(ctx, user1, chat1Name, client.NewChatOptionResend(true))
+			require.NoError(t, err, "error in creating chat")
+			assert.True(t, chat1DonorId > 0)
+			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+
+			waitForChatExists(deps.lgr, deps.commonProjection, deps.dba, chat1DonorId, user1, deps.cfg.Cqrs.SleepBeforePolling, deps.cfg.Cqrs.PollingMaxTimes)
+
+			const fileItemUUid = "52b0bc40-72eb-7c4e-a3f9-4ba8268f6ecd"
+			const timest = 1789862699
+			var message1Text = fmt.Sprintf(`
+				<div class="message-item-text">
+					<p>test with img</p>
+					<p>
+						<img class="image-custom-class" src="/api/storage/embed/preview?file=chat/%d/%s/file.jpg&time=%d" data-original="/api/storage/download?file=chat/%d/%s/file.png">
+					</p>
+				</div>
+			`, chat1DonorId, fileItemUUid, timest, chat1DonorId, fileItemUUid)
+			message1Id, err := deps.testRestClient.CreateMessage(ctx, user1, chat1DonorId, message1Text)
+			require.NoError(t, err, "error in creating message")
+			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+
+			chat2Id, err := deps.testRestClient.CreateChat(ctx, user1, chat2Name)
+			require.NoError(t, err)
+			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+
+			message2Id, err := deps.testRestClient.CreateMessage(ctx, user1, chat2Id, dto.NoMessageContent, client.NewMessageCreateOptionResend(chat1DonorId, message1Id))
+			require.NoError(t, err, "error in creating message")
+
+			require.NoError(t, err)
+			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
+
+			err = deps.testRestClient.PublishMessage(ctx, user1, chat2Id, message2Id, true)
+			require.NoError(t, err, "error in publishing message")
+			require.NoError(t, deps.testOutputEventsAccumulator.AwaitForBufferContainsSpecifiedEvents(deps.cfg.RabbitMQ.MaxWaitForEvents, false, []func(e any) bool{
+				func(ee any) bool {
+					e, ok := ee.(*dto.ChatEvent)
+					return ok && e.EventType == dto.EventTypePublishedMessageAdd &&
+						e.UserId == user1 &&
+						e.ChatId == chat2Id &&
+						e.PublishedMessageNotification.Message.Id == message2Id &&
+						e.PublishedMessageNotification.Message.ChatId == chat2Id &&
+						e.PublishedMessageNotification.Message.Text == dto.NoMessageContent
+				},
+			}))
+			deps.testOutputEventsAccumulator.Clean()
+
+			published, err := deps.testRestClient.GetPublishedMessageForPublic(ctx, chat2Id, message2Id)
+			require.NoError(t, err, "error in get published message")
+			require.NotNil(t, published)
+			assert.Equal(t, message2Id, published.Id)
+			assert.Equal(t, dto.NoMessageContent, published.Content)
+			doc, err := goquery.NewDocumentFromReader(strings.NewReader(published.EmbedMessage.Text))
+			require.NoError(t, err, "error in parsing blog comment html")
+
+			var imgOriginalOuter string
+			var imgPreviewOuter string
+
+			doc.Find("img").Each(func(i int, s *goquery.Selection) {
+				maybeImage := s.First()
+				if maybeImage != nil {
+					original, originalExists := maybeImage.Attr("data-original")
+					if originalExists { // we have 2 tags - preview (small, tag attr) and original (data-original attr)
+						imgOriginalOuter = original
+
+						src, srcExists := maybeImage.Attr("src") // preview
+						if srcExists {
+							imgPreviewOuter = src
+						}
+					}
+				}
+			})
+
+			expectedOriginalEncoded := "/api/storage/public/download?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.png`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d", chat2Id, message1Id)
+			expectedPreviewEncoded := "/api/storage/public/download/embed/preview?file=" + utils.Urlencode(fmt.Sprintf(`chat/%d/%s/file.jpg`, chat1DonorId, fileItemUUid)) + fmt.Sprintf("&overrideChatId=%d&overrideMessageId=%d&time=%d", chat2Id, message1Id, timest)
+			require.Equal(t, expectedOriginalEncoded, imgOriginalOuter)
+			require.Equal(t, expectedPreviewEncoded, imgPreviewOuter)
+
+			ok, err := deps.testRestClient.CheckAccessExtended(ctx, nil, chat2Id, chat2Id, message1Id, fileItemUUid)
+			assert.NoError(t, err, "error in CheckAccessExtended")
+			require.True(t, ok)
+		})
+}
+
 func TestEditMessageStillNotExists(t *testing.T) {
 	const user1 int64 = 1
 	const user2 int64 = 2

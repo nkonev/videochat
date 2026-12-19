@@ -191,6 +191,10 @@ func (m *EnrichingProjection) GetPublishedMessageForPublic(ctx context.Context, 
 
 	msg.Content = PatchStorageUrlToPublic(ctx, m.lgr, m.cfg, msg.Content, chatId, msg.Id)
 
+	if msg.EmbedMessage != nil {
+		msg.EmbedMessage.Text = PatchStorageUrlToPublic(ctx, m.lgr, m.cfg, msg.EmbedMessage.Text, chatId, msg.Id)
+	}
+
 	userMap := utils.ToMap(users)
 
 	previewTxt := preview.CreateMessagePreviewWithoutLogin(m.stripAllTags, m.cfg.Message.PreviewMaxTextSize, msg.Content)
