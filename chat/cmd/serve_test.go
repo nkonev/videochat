@@ -4115,8 +4115,8 @@ func TestBlog(t *testing.T) {
 			message2Id, err := deps.testRestClient.CreateMessage(ctx, user1, chat1Id, message2Text)
 			require.NoError(t, err, "error in creating message")
 
-			err = deps.testRestClient.MakeMessageBlogPost(ctx, user1, chat1Id, message1Id)
-			require.NoError(t, err, "error in making message blog post")
+			// the only message candidate automatically becomes blog post
+
 			require.NoError(t, kafka.WaitForAllEventsProcessedChatWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 			require.NoError(t, kafka.WaitForAllEventsProcessedUserWithTimeout(deps.lgr, deps.cfg, deps.admCl, deps.lc, deps.cfg.Kafka.Consumer.MaxWaitForEvents), "error in waiting for processing events")
 

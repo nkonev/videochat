@@ -226,6 +226,34 @@ func (m *CommonProjection) GetCurrentBlogPostMessage(ctx context.Context, co db.
 	return &id, nil
 }
 
+type FirstBloggingCandidate struct {
+	Id         int64 `db:"id"`
+	IsBlogPost bool  `db:"blog_post"`
+}
+
+func (m *CommonProjection) GetFirstBlogCandidate(ctx context.Context, co db.CommonOperations, chatId int64) (*FirstBloggingCandidate, error) {
+	var alreadyHasBlogPost bool
+	err := sqlscan.Get(ctx, co, &alreadyHasBlogPost, "select exists (select id from message where chat_id = $1 and blog_post = true)", chatId)
+	if err != nil {
+		return nil, err
+	}
+	if alreadyHasBlogPost {
+		return nil, nil
+	}
+
+	var lm FirstBloggingCandidate
+
+	err = sqlscan.Get(ctx, co, &lm, "select id, blog_post from message where chat_id = $1 and blog_post = false order by id limit 1", chatId)
+	if errors.Is(err, sql.ErrNoRows) {
+		// there were no rows, but otherwise no error occurred
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+
+	return &lm, nil
+}
+
 type blogAbout struct {
 	Id    int64  `db:"id"`
 	Title string `db:"title"`

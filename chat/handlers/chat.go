@@ -161,6 +161,8 @@ func (ch *ChatHandler) EditChat(g *gin.Context) {
 		return
 	}
 
+	userPermissions := getUserPermissions(g)
+
 	cc := cqrs.ChatEdit{
 		AdditionalData:                      cqrs.GenerateMessageAdditionalData(getCorrelationId(g), userId),
 		ChatId:                              ccd.Id,
@@ -179,7 +181,7 @@ func (ch *ChatHandler) EditChat(g *gin.Context) {
 		RegularParticipantCanAddParticipant: utils.GetNullableBooleanOr(ccd.RegularParticipantCanAddParticipant, dto.DefaultRegularParticipantCanAddParticipant),
 	}
 
-	err = cc.Handle(g.Request.Context(), ch.eventBus, ch.dbWrapper, ch.commonProjection, ch.stripTagsPolicy, ch.cfg)
+	err = cc.Handle(g.Request.Context(), ch.eventBus, ch.dbWrapper, ch.commonProjection, ch.stripTagsPolicy, ch.cfg, userPermissions)
 	if err != nil {
 		if translateChatError(g, err) {
 			return

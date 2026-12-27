@@ -456,7 +456,7 @@ func (sp *ChatCreate) Handle(ctx context.Context, eventBus *KafkaProducer, dba *
 	return chatId, nil
 }
 
-func (sp *ChatEdit) Handle(ctx context.Context, eventBus *KafkaProducer, dba *db.DB, commonProjection *CommonProjection, stripTagsPolicy *sanitizer.StripTagsPolicy, cfg *config.AppConfig) error {
+func (sp *ChatEdit) Handle(ctx context.Context, eventBus *KafkaProducer, dba *db.DB, commonProjection *CommonProjection, stripTagsPolicy *sanitizer.StripTagsPolicy, cfg *config.AppConfig, userPermissions []string) error {
 	var copyCommand *ChatEdit
 	err := reprint.FromTo(&sp, &copyCommand)
 	if err != nil {
@@ -525,6 +525,27 @@ func (sp *ChatEdit) Handle(ctx context.Context, eventBus *KafkaProducer, dba *db
 		err = eventBus.Publish(ctx, pa)
 		if err != nil {
 			return err
+		}
+	}
+
+	if copyCommand.Blog && !adt.IsBlog {
+		candidateMessage, err := commonProjection.GetFirstBlogCandidate(ctx, dba, copyCommand.ChatId)
+		if err != nil {
+			return err
+		}
+
+		if candidateMessage != nil && CanMakeMessageBlogPost(adt.IsChatAdmin, adt.ChatIsTetATet, candidateMessage.IsBlogPost, copyCommand.Blog, IsBloggingAllowed(cfg, userPermissions)) {
+			ev := MessageBlogPostMade{
+				AdditionalData: copyCommand.AdditionalData,
+				ChatId:         copyCommand.ChatId,
+				MessageId:      candidateMessage.Id,
+				BlogPost:       true,
+			}
+
+			err = eventBus.Publish(ctx, &ev)
+			if err != nil {
+				return err
+			}
 		}
 	}
 
